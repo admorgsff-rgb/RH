@@ -1,0 +1,120 @@
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+   Name = "RH4X GUERRA SUBTERRÂNEA, BY: RH4X",
+   LoadingTitle = "Iniciando RH4X System...",
+   LoadingSubtitle = "Modo Combate Ativado",
+   ConfigurationSaving = { Enabled = false }
+})
+
+local MainTab = Window:CreateTab("RH4X | Principal", 4483362458)
+
+-- Configurações RH4X
+local Settings = {
+    Enabled = false,
+    Size = 9, -- Valor inicial entre 8 e 10
+    Transparency = 0.7,
+    Color = Color3.fromRGB(255, 0, 0)
+}
+
+local OriginalProperties = {}
+
+local function ApplyHitbox(tool)
+    local handle = tool:FindFirstChild("Handle")
+    if not handle then return end
+
+    if not OriginalProperties[tool] then
+        local mesh = handle:FindFirstChildOfClass("SpecialMesh")
+        OriginalProperties[tool] = {
+            Size = handle.Size,
+            Transparency = handle.Transparency,
+            Color = handle.Color,
+            Material = handle.Material,
+            MeshScale = mesh and mesh.Scale or Vector3.new(1,1,1),
+            Shape = handle:IsA("Part") and handle.Shape or nil
+        }
+    end
+
+    -- Aplicação do Hitbox RH4X
+    handle.Massless = true
+    handle.CanCollide = false 
+    handle.Size = Vector3.new(Settings.Size, Settings.Size, Settings.Size)
+    handle.Transparency = Settings.Transparency
+    handle.Color = Settings.Color
+    handle.Material = Enum.Material.Neon
+    
+    if handle:IsA("Part") then
+        handle.Shape = Enum.PartType.Ball 
+    end
+
+    local mesh = handle:FindFirstChildOfClass("SpecialMesh")
+    if mesh then
+        local scaleFactor = OriginalProperties[tool].Size.Y / handle.Size.Y
+        mesh.Scale = OriginalProperties[tool].MeshScale * scaleFactor
+    end
+end
+
+local function RemoveHitbox(tool)
+    local props = OriginalProperties[tool]
+    local handle = tool:FindFirstChild("Handle")
+    if handle and props then
+        handle.Size = props.Size
+        handle.Transparency = props.Transparency
+        handle.Color = props.Color
+        handle.Material = props.Material
+        if handle:IsA("Part") and props.Shape then
+            handle.Shape = props.Shape
+        end
+        
+        local mesh = handle:FindFirstChildOfClass("SpecialMesh")
+        if mesh then
+            mesh.Scale = props.MeshScale
+        end
+    end
+end
+
+-- Interface RH4X
+MainTab:CreateToggle({
+   Name = "Ativar Hitbox (sword)",
+   CurrentValue = false,
+   Callback = function(Value)
+      Settings.Enabled = Value
+      if not Value then
+          for _, tool in pairs(game.Players.LocalPlayer.Backpack:GetChildren()) do
+              if tool:IsA("Tool") then RemoveHitbox(tool) end
+          end
+          local charTool = game.Players.LocalPlayer.Character:FindFirstChildOfClass("Tool")
+          if charTool then RemoveHitbox(charTool) end
+      end
+   end,
+})
+
+MainTab:CreateSlider({
+   Name = "Regular Hitbox (sword)",
+   Range = {1, 25},
+   Increment = 1,
+   CurrentValue = 9,
+   Callback = function(Value)
+      Settings.Size = Value
+   end,
+})
+
+-- Loop de Verificação RH4X
+task.spawn(function()
+    while task.wait(0.1) do
+        if Settings.Enabled then
+            local char = game.Players.LocalPlayer.Character
+            local tool = char and char:FindFirstChildOfClass("Tool")
+            
+            if tool and (tool.Name:lower():find("sword") or tool.Name:lower():find("espada")) then
+                ApplyHitbox(tool)
+            end
+        end
+    end
+end)
+
+Rayfield:Notify({
+   Title = "RH4X Ativado",
+   Content = "Script pronto para uso em Guerra Subterrânea!",
+   Duration = 5
+})
